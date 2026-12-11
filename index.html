@@ -32,8 +32,6 @@ button:focus-visible, input:focus-visible { outline: 3px solid var(--coral); out
 .stack { display: grid; gap: 14px; padding: 10px 0 max(14px, env(safe-area-inset-bottom)); }
 .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; }
 input { font: 500 1rem Fredoka, sans-serif; color: var(--ink); background: var(--surface); border: 3px solid var(--ink); border-radius: 18px; height: 54px; padding: 0 18px; width: 100%; margin-top: 14px; text-align: center; }
-input[type=checkbox] { width: 26px; height: 26px; margin: 0; flex: none; accent-color: var(--ink); }
-.opt { display: flex; gap: 12px; align-items: center; text-align: left; margin-top: 14px; font-size: .9rem; color: var(--soft); cursor: pointer; }
 input::placeholder { color: var(--soft); }
 
 .mascot svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -102,7 +100,6 @@ small.note { color: var(--soft); font-size: .8rem; padding-bottom: 4px; }
     <p class="sub" id="dayline"></p>
     <p class="sub" id="duelnote"></p>
     <input id="name" maxlength="12" placeholder="Your name, for challenges" autocomplete="off" autocapitalize="off">
-    <label class="opt"><input type="checkbox" id="consent"><span>Help train the AI: share my drawings anonymously (no name, a tiny 28×28 image)</span></label>
     <div class="grow"></div>
     <div class="stack">
       <button id="start" class="primary">Play today's 3</button>
@@ -138,7 +135,7 @@ small.note { color: var(--soft); font-size: .8rem; padding-bottom: 4px; }
       <div class="links"><button id="dl" class="link">Download</button><button id="tweet" class="link">Post on X</button><button id="again" class="link">Practice</button></div>
     </div>
   </section>
-  <small class="note">We save anonymous guesses and results. Drawings are saved only if you tick the box.</small>
+  <small class="note">We save anonymous guesses and results, not your drawings.</small>
 </main>
 <div id="intro" hidden><span class="tag" id="roundtag"></span><div>Draw a</div><div id="bigword"></div><small>Tap to start</small></div>
 <div id="pts"></div>
@@ -182,15 +179,10 @@ function shuffled(day) {
 const wordsFor = day => day ? shuffled(day).slice(0, 3) : shuffled(Date.now() % 100000).slice(0, 3);
 const sum = a => a.reduce((x, y) => x + y, 0);
 
-function log(event, target = "", guess = "", confidence = "", correct = "", extra = {}, px = "") {
+function log(event, target = "", guess = "", confidence = "", correct = "") {
   if (!SHEET_URL) return;
   fetch(SHEET_URL, { method: "POST", mode: "no-cors", keepalive: true,
-    body: JSON.stringify({ session, event, target, guess, confidence, correct, px,
-      extra: JSON.stringify(extra), model: "t" + MODEL.threshold.toFixed(4) }) });
-}
-function px64(x) {  // 784 pixels (0-1) -> 784 bytes -> base64, about 1 KB
-  let s = ""; for (const v of x) s += String.fromCharCode(Math.round(v * 255));
-  return btoa(s);
+    body: JSON.stringify({ session, event, target, guess, confidence, correct }) });
 }
 
 // ---------- sound and effects ----------
@@ -238,7 +230,7 @@ if (m && +m[1] >= 1 && +m[1] <= today()) {
 // ---------- home ----------
 function home() {
   const s = load(), N = today(), played = s.days && s.days[N];
-  $("name").value = s.name || ""; $("consent").checked = !!s.consent;
+  $("name").value = s.name || "";
   $("chip").textContent = `Daily #${N}` + (s.streak ? `  🔥 ${s.streak}` : "");
   $("dayline").textContent = `3 words a day · ${SECONDS}s each · same for everyone`;
   setMood("idle");
@@ -261,7 +253,7 @@ function dots() {
 
 // ---------- rounds ----------
 function begin(mode, day) {
-  const s = load(); s.name = clean($("name").value); s.consent = $("consent").checked; save(s);
+  const s = load(); s.name = clean($("name").value); save(s);
   const words = wordsFor(day);
   if (mode === "daily" && s.days && s.days[day]) return finishGame(s.days[day], mode, day);
   cfg = { mode, day, words }; rec = { words, pts: [], guess: [], img: [] }; round = 0;
@@ -282,14 +274,12 @@ function go() {  // the timer starts only after the intro
 }
 $("intro").onclick = go;
 function endRound(won) {
-  const left = Math.max(0, (game.end - Date.now()) / 1000), target = game.target, consent = $("consent").checked;
+  const left = Math.max(0, (game.end - Date.now()) / 1000), target = game.target;
   const pts = won ? 50 + Math.round(50 * left / SECONDS) : 0;
   const t = document.createElement("canvas"); t.width = t.height = 200;
   t.getContext("2d").drawImage(pad, 0, 0, 200, 200);
   rec.pts.push(pts); rec.guess.push(last ? last.name : "none"); rec.img.push(t.toDataURL("image/jpeg", 0.7));
-  const used = +(SECONDS - left).toFixed(1), conf = last ? last.conf : "";
-  log(cfg.mode === "practice" ? "practice" : "round", target, rec.guess[round], conf, won ? 1 : 0, { mode: cfg.mode, day: cfg.day, secs: used });
-  if (consent) { const x = preprocess(); if (x) log("drawing", target, rec.guess[round], conf, won ? 1 : 0, { mode: cfg.mode, secs: used }, px64(x)); }
+  log(cfg.mode === "practice" ? "practice" : "round", target, rec.guess[round], last ? last.conf : "", won ? 1 : 0);
   game = null; drawing = false; prev = null;
   $("aftermsg").textContent = won ? `Got it! +${pts}`
     : !last ? "Time's up, nothing drawn"
