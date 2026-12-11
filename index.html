@@ -1,123 +1,189 @@
 <!doctype html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f5edda">
 <title>Doodle Duel</title>
 <style>
-@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap");
-:root { color-scheme: light; }
-body { margin: 0; background: #FFF1A8; color: #3B2F13; font-family: Fredoka, sans-serif; text-align: center; }
-main { max-width: 430px; margin: auto; padding: 16px; }
-h1 { font-size: 2.6rem; margin: 8px 0; }
-canvas { width: 100%; aspect-ratio: 1; background: #FFFDF0; border: 4px solid #3B2F13; border-radius: 28px; box-shadow: 0 8px 0 #E9B949; touch-action: none; }
-button { font: 600 1.1rem Fredoka, sans-serif; color: #3B2F13; background: #FFFDF0; border: 3px solid #3B2F13; border-radius: 99px; padding: 10px 18px; margin: 12px 4px 4px; cursor: pointer; box-shadow: 0 4px 0 #3B2F13; }
-button:active { transform: translateY(4px); box-shadow: none; }
-#verdict { font-size: 1.4rem; min-height: 2em; }
-.bar { background: #FFFDF0; border-radius: 99px; margin: 6px 0; overflow: hidden; position: relative; }
-.bar i { position: absolute; inset: 0 auto 0 0; background: #F2C94C; }
-.bar span { position: relative; line-height: 2; }
-small { display: block; margin-top: 12px; }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root{
+  --bg:#f5edda;--paper:#fffdf8;--ink:#30291f;--muted:#8b8170;
+  --line:#e9e1d2;--accent:#d99a45;--accent-soft:#f7e8c9;
+  --green:#dcebd2;--shadow:0 5px 18px rgba(57,43,24,.055);
+}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font-family:"DM Sans",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #d99a45;outline-offset:3px}
+.shell{width:min(1060px,calc(100% - 40px));margin:0 auto;padding:32px 0 28px}
+header{height:54px;display:flex;align-items:center;justify-content:space-between;margin-bottom:28px}
+.brand{display:flex;align-items:center;gap:11px}
+.logo{width:35px;height:35px;border-radius:11px;background:var(--ink);color:#fffdf8;display:grid;place-items:center;font-size:17px}
+.brand h1{font:800 18px Manrope,sans-serif;letter-spacing:-.5px;margin:0}
+.brand h1 span{color:#b77a2e}
+.brand p{font-size:10px;letter-spacing:1.35px;text-transform:uppercase;color:var(--muted);margin:2px 0 0;font-weight:700}
+.header-right{display:flex;align-items:center;gap:9px}
+.pill{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--line);background:rgba(255,253,248,.72);border-radius:99px;font-size:12px;color:var(--muted);font-weight:600}
+.pill strong{color:var(--ink);font-weight:700}
+.dot{width:6px;height:6px;background:#80a96a;border-radius:50%}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:18px;align-items:stretch}
+.card{background:var(--paper);border:1px solid rgba(75,58,33,.09);border-radius:20px;box-shadow:var(--shadow)}
+.canvas-card{padding:20px}
+.canvas-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px}
+.kicker{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:700}
+.prompt{font:700 19px Manrope,sans-serif;letter-spacing:-.45px;margin:4px 0 0}
+.round{font-size:11px;color:var(--muted);background:#f7f2e8;border:1px solid var(--line);padding:7px 10px;border-radius:99px;white-space:nowrap}
+.canvas-frame{padding:8px;border:1px solid var(--line);border-radius:14px;background:#fffefa;position:relative}
+canvas{width:100%;aspect-ratio:1;display:block;border-radius:9px;touch-action:none;cursor:crosshair;background:#fffefa}
+.canvas-hint{position:absolute;inset:8px;display:grid;place-items:center;color:#c0b8aa;font-size:13px;pointer-events:none;transition:opacity .15s}
+.canvas-hint.hidden{opacity:0}
+.controls{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:15px;flex-wrap:wrap}
+.tools,.palette{display:flex;align-items:center;gap:7px}
+.tool{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:#fffdf8;color:#6e6558;font-size:16px;display:grid;place-items:center}
+.tool:hover{border-color:#b8a98f;color:var(--ink)}
+.tool.active{background:var(--accent-soft);border-color:#d9b77f;color:#68471e}
+.sep{height:20px;width:1px;background:var(--line);margin:0 2px}
+.swatch{width:17px;height:17px;border-radius:50%;border:1px solid rgba(0,0,0,.12);padding:0}
+.swatch.active{outline:2px solid var(--accent);outline-offset:2px}
+.size{width:65px;accent-color:var(--accent)}
+.actions{display:flex;gap:9px;margin-top:16px}
+.action{height:42px;padding:0 16px;border-radius:11px;border:1px solid var(--line);font-size:12px;font-weight:700;transition:.15s}
+.action:hover{transform:translateY(-1px)}
+.action.light{background:#fffdf8;color:#766c5e}
+.action.primary{background:var(--ink);border-color:var(--ink);color:#fffdf8;flex:1}
+.action.primary:hover{background:#493b2a}
+.action:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.side{display:flex;flex-direction:column;gap:14px}
+.status-card{padding:19px;min-height:164px;display:flex;flex-direction:column;justify-content:space-between}
+.status-top{display:flex;justify-content:space-between;align-items:center}
+.status-title{font:700 15px Manrope,sans-serif}
+.status-icon{width:31px;height:31px;border-radius:10px;background:var(--accent-soft);display:grid;place-items:center;color:#966321}
+.message{font:600 17px Manrope,sans-serif;line-height:1.35;letter-spacing:-.3px;margin:18px 0 5px}
+.helper{font-size:12px;line-height:1.55;color:var(--muted);margin:0}
+.guess-card{padding:18px;flex:1;min-height:180px}
+.guess-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}
+.guess-head h2{font:700 14px Manrope,sans-serif;margin:0}
+.live{font-size:10px;color:#789566;font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+.guesses{display:flex;flex-direction:column;gap:13px}
+.empty{font-size:12px;color:#aaa08f;line-height:1.5;padding:8px 0}
+.guess{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;font-size:12px;font-weight:600}
+.guess .pct{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.track{grid-column:1/-1;height:5px;border-radius:9px;background:#f0ece4;overflow:hidden}
+.fill{height:100%;background:#d7a04f;border-radius:9px;transition:width .25s}
+.note{padding:14px 16px;border:1px solid #ead9b7;background:#fbf3e2;border-radius:14px;color:#77664a;font-size:11px;line-height:1.5}
+.note strong{color:#5a482c}
+footer{display:flex;justify-content:space-between;gap:12px;color:#a09685;font-size:10px;margin-top:19px}
+.modal-backdrop{position:fixed;inset:0;background:rgba(39,32,23,.32);display:none;place-items:center;padding:20px;z-index:5}
+.modal-backdrop.show{display:grid}
+.modal{width:min(350px,100%);background:var(--paper);border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 60px rgba(0,0,0,.15);padding:25px;text-align:center}
+.modal-icon{font-size:32px}
+.modal h2{font:800 23px Manrope,sans-serif;margin:10px 0 6px}
+.modal p{font-size:12px;line-height:1.6;color:var(--muted);margin:0 0 17px}
+.modal .action{width:100%}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.status-card{min-height:150px}.guess-card{min-height:150px}}
+@media(max-width:520px){.shell{width:calc(100% - 22px);padding-top:18px}header{margin-bottom:18px}.header-right .pill:first-child{display:none}.canvas-card{padding:13px}.side{grid-template-columns:1fr}.status-card{min-height:130px}.controls{align-items:flex-start}.palette{margin-left:auto}footer{flex-direction:column}}
 </style>
-<main>
-  <h1>🧈 Doodle Duel</h1>
-  <h2 id="task">Press New round to play</h2>
-  <canvas id="pad" width="400" height="400"></canvas>
-  <div>
-    <button id="new">🎲 New round</button><button id="clear">🧽 Clear</button><button id="done">✅ Done</button>
-  </div>
-  <p id="verdict">Draw something!</p>
-  <div id="bars"></div>
-  <small>We save anonymous guesses and results, not your drawings.</small>
-</main>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand">
+      <div class="logo">✳</div>
+      <div><h1>Doodle <span>Duel</span></h1><p>A little drawing challenge</p></div>
+    </div>
+    <div class="header-right">
+      <div class="pill"><span>ROUND</span><strong id="roundValue">— / 5</strong></div>
+      <div class="pill"><span>TIME</span><strong id="timerValue">20s</strong></div>
+      <div class="pill"><span>★</span><strong id="scoreValue">0</strong></div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="card canvas-card">
+      <div class="canvas-head">
+        <div><div class="kicker">Your turn</div><div class="prompt" id="promptWord">Ready to draw?</div></div>
+        <span class="round" id="roundPill">5 rounds · 20 sec</span>
+      </div>
+      <div class="canvas-frame">
+        <canvas id="pad" width="560" height="560" aria-label="Drawing canvas"></canvas>
+        <div class="canvas-hint" id="canvasHint">Start sketching here</div>
+      </div>
+      <div class="controls">
+        <div class="tools">
+          <button class="tool active" id="penTool" title="Pen" aria-label="Pen">／</button>
+          <button class="tool" id="eraserTool" title="Eraser" aria-label="Eraser">⌫</button>
+          <span class="sep"></span>
+          <button class="tool" id="undoBtn" title="Undo" aria-label="Undo">↶</button>
+          <button class="tool" id="redoBtn" title="Redo" aria-label="Redo">↷</button>
+          <button class="tool" id="clearBtn" title="Clear" aria-label="Clear">⌧</button>
+        </div>
+        <div class="palette">
+          <button class="swatch active" data-color="#30291f" style="background:#30291f" aria-label="Ink"></button>
+          <button class="swatch" data-color="#c96f55" style="background:#c96f55" aria-label="Terracotta"></button>
+          <button class="swatch" data-color="#6588a0" style="background:#6588a0" aria-label="Blue"></button>
+          <button class="swatch" data-color="#78936b" style="background:#78936b" aria-label="Green"></button>
+          <input class="size" id="brushSize" type="range" min="3" max="22" value="10" aria-label="Brush size">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="action light" id="startBtn">New round</button>
+        <button class="action primary" id="submitBtn" disabled>Submit drawing&nbsp; →</button>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="card status-card">
+        <div class="status-top"><span class="kicker">Doodle buddy</span><span class="status-icon">✦</span></div>
+        <div><p class="message" id="verdict">Let's see what you've got.</p><p class="helper" id="subVerdict">I'll try to guess your drawing as you go.</p></div>
+      </section>
+      <section class="card guess-card">
+        <div class="guess-head"><h2>AI guesses</h2><span class="live">● LIVE</span></div>
+        <div class="guesses" id="guessList"><div class="empty">Your top guesses will show up here.</div></div>
+      </section>
+      <div class="note"><strong>Quick tip</strong> &nbsp;Simple, recognizable shapes give the AI its best chance.</div>
+    </aside>
+  </main>
+  <footer><span>Doodle Duel</span><span>Your drawings stay on this device.</span></footer>
+</div>
+
+<div class="modal-backdrop" id="resultModal" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+  <div class="modal"><div class="modal-icon" id="resultEmoji">✦</div><h2 id="resultTitle">Nice one!</h2><p id="resultText"></p><button class="action primary" id="nextBtn">Next round →</button></div>
+</div>
+
 <script src="model.js"></script>
 <script src="cnn.js"></script>
 <script>
-const SHEET_URL = "https://script.google.com/macros/s/AKfycbyNCJgvNasY08lgiiNUsA-LdPRXn4zqDbJsvD6VtJHJPjOFN5eWDj2UX9p6J4c972R3sw/exec";  
-const SECONDS = 20;
-const $ = id => document.getElementById(id);
-const pad = $("pad"), ctx = pad.getContext("2d", { willReadFrequently: true });
-const session = Math.random().toString(36).slice(2, 10);
-let game = null, drawing = false, last = null;
-
-function log(event, target = "", guess = "", confidence = "", correct = "") {
-  if (!SHEET_URL) return;
-  fetch(SHEET_URL, { method: "POST", mode: "no-cors", keepalive: true,
-    body: JSON.stringify({ session, event, target, guess, confidence, correct }) });
-}
-
-function clear() {
-  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 400, 400);
-  $("bars").innerHTML = ""; $("verdict").textContent = "Draw something!"; last = null;
-}
-
-// crop, scale to 26 px and centre in 28x28, like the training data
-function preprocess() {
-  const d = ctx.getImageData(0, 0, 400, 400).data;
-  let x0 = 400, y0 = 400, x1 = -1, y1 = -1;
-  for (let y = 0; y < 400; y++) for (let x = 0; x < 400; x++)
-    if (d[(y * 400 + x) * 4] < 225) {
-      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-    }
-  if (x1 < 0) return null;
-  const w = x1 - x0 + 1, h = y1 - y0 + 1, s = 26 / Math.max(w, h);
-  const small = document.createElement("canvas");
-  small.width = small.height = 28;
-  const c = small.getContext("2d");
-  c.fillStyle = "#fff"; c.fillRect(0, 0, 28, 28);
-  c.imageSmoothingQuality = "high";
-  c.drawImage(pad, x0, y0, w, h, (28 - w * s) / 2, (28 - h * s) / 2, w * s, h * s);
-  const p = c.getImageData(0, 0, 28, 28).data;
-  const out = Float32Array.from({ length: 784 }, (_, i) => 255 - p[i * 4]);
-  const max = Math.max(...out, 1);
-  return out.map(v => v / max);
-}
-
-function guess() {
-  const x = preprocess();
-  if (!x) return;
-  const probs = predict(x);
-  const ranked = MODEL.labels.map((n, i) => [n, probs[i]]).sort((a, b) => b[1] - a[1]);
-  const [name, conf] = ranked[0], sure = conf >= MODEL.threshold;
-  last = { name: sure ? name : "idk", conf: conf.toFixed(3) };
-  $("verdict").textContent = sure ? `I think it's a ${name}!` : "🤷 I don't know what that is...";
-  $("bars").innerHTML = sure ? ranked.slice(0, 3).map(([n, p]) =>
-    `<div class="bar"><i style="width:${p * 100}%"></i><span>${n} ${Math.round(p * 100)}%</span></div>`).join("") : "";
-  if (game && sure && name === game.target) finish(true);
-}
-
-function finish(won) {
-  log("round", game.target, last.name, last.conf, won ? 1 : 0);
-  $("task").textContent = won ? `🎉 You win! It's a ${game.target}` : `It was a ${game.target}. Try again!`;
-  game = null;
-}
-
-function point(e) {
-  const r = pad.getBoundingClientRect();
-  return [(e.clientX - r.left) * 400 / r.width, (e.clientY - r.top) * 400 / r.height];
-}
-pad.onpointerdown = e => {
-  drawing = true; pad.setPointerCapture(e.pointerId);
-  ctx.lineWidth = 12; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#000";
-  ctx.beginPath(); ctx.moveTo(...point(e)); ctx.lineTo(...point(e)); ctx.stroke();
-};
-pad.onpointermove = e => { if (drawing) { ctx.lineTo(...point(e)); ctx.stroke(); } };
-pad.onpointerup = pad.onpointercancel = () => { drawing = false; guess(); };
-
-$("new").onclick = () => {
-  clear();
-  const target = MODEL.labels[Math.floor(Math.random() * MODEL.labels.length)];
-  game = { target, end: Date.now() + SECONDS * 1000 };
-};
-$("clear").onclick = clear;
-$("done").onclick = () => { if (game && last) finish(last.name === game.target); };
-setInterval(() => {
-  if (!game) return;
-  const left = Math.ceil((game.end - Date.now()) / 1000);
-  if (left > 0) $("task").textContent = `✏️ Draw a ${game.target} · ${left}s`;
-  else if (last) finish(last.name === game.target);
-  else { $("task").textContent = "⏰ Time's up!"; game = null; }
-}, 250);
-clear();
-log("visit");
+(() => {
+  const $=id=>document.getElementById(id),canvas=$('pad'),ctx=canvas.getContext('2d',{willReadFrequently:true});
+  const TOTAL=5,SECONDS=20;let game=null,round=0,score=0,left=SECONDS,timer=null,drawing=false,lastPoint=null,last=null;
+  let color='#30291f',brush=10,eraser=false,undo=[],redo=[],hasInk=false,finished=false;
+  function blank(){ctx.fillStyle='#fffefa';ctx.fillRect(0,0,560,560);hasInk=false;$('canvasHint').classList.remove('hidden');$('submitBtn').disabled=true;}
+  function snap(){undo.push(ctx.getImageData(0,0,560,560));if(undo.length>40)undo.shift();redo=[];}
+  function restore(from,to){if(!from.length)return;to.push(ctx.getImageData(0,0,560,560));ctx.putImageData(from.pop(),0,0);checkInk();}
+  function checkInk(){const d=ctx.getImageData(0,0,560,560).data;let yes=false;for(let i=0;i<d.length;i+=4){if(d[i]<245||d[i+1]<245||d[i+2]<245){yes=true;break;}}hasInk=yes;$('canvasHint').classList.toggle('hidden',yes);$('submitBtn').disabled=!yes;}
+  function point(e){const r=canvas.getBoundingClientRect();return[(e.clientX-r.left)*560/r.width,(e.clientY-r.top)*560/r.height];}
+  canvas.addEventListener('pointerdown',e=>{if(finished)return;drawing=true;canvas.setPointerCapture(e.pointerId);snap();lastPoint=point(e);ctx.beginPath();ctx.moveTo(...lastPoint);ctx.lineTo(lastPoint[0]+.1,lastPoint[1]+.1);ctx.lineWidth=eraser?brush*2:brush;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=eraser?'#fffefa':color;ctx.stroke();hasInk=true;$('canvasHint').classList.add('hidden');$('submitBtn').disabled=false;});
+  canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=point(e);ctx.beginPath();ctx.moveTo(...lastPoint);ctx.lineTo(...p);ctx.lineWidth=eraser?brush*2:brush;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle=eraser?'#fffefa':color;ctx.stroke();lastPoint=p;});
+  function stop(){if(!drawing)return;drawing=false;lastPoint=null;guess();}
+  canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+  function preprocess(){const d=ctx.getImageData(0,0,560,560).data;let x0=560,y0=560,x1=-1,y1=-1;for(let y=0;y<560;y++)for(let x=0;x<560;x++){const i=(y*560+x)*4;if(d[i]<225||d[i+1]<225||d[i+2]<225){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);}}if(x1<0)return null;const w=x1-x0+1,h=y1-y0+1,s=26/Math.max(w,h),small=document.createElement('canvas');small.width=small.height=28;const c=small.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,28,28);c.imageSmoothingQuality='high';c.drawImage(canvas,x0,y0,w,h,(28-w*s)/2,(28-h*s)/2,w*s,h*s);const p=c.getImageData(0,0,28,28).data,out=Float32Array.from({length:784},(_,i)=>255-p[i*4]),max=Math.max(...out,1);return out.map(v=>v/max);}
+  function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+  function guess(){if(!window.MODEL||typeof window.predict!=='function'||!hasInk)return;const x=preprocess();if(!x)return;const probs=window.predict(x),ranked=window.MODEL.labels.map((n,i)=>[n,probs[i]]).sort((a,b)=>b[1]-a[1]).slice(0,3);last={name:ranked[0][0],conf:ranked[0][1]};$('guessList').innerHTML=ranked.map(([n,p])=>`<div class="guess"><span>${safe(n)}</span><span class="pct">${Math.round(p*100)}%</span><div class="track"><div class="fill" style="width:${Math.max(0,Math.min(100,p*100))}%"></div></div></div>`).join('');const sure=last.conf>=window.MODEL.threshold;$('verdict').textContent=sure?`Could it be ${last.name}?`:'Still figuring it out…';$('subVerdict').textContent=sure?'That is my best guess so far.':'Keep going — give me another clue.';if(game&&sure&&last.name===game.target)finish(true);}
+  function stats(){$('roundValue').textContent=`${Math.min(round,TOTAL)} / ${TOTAL}`;$('scoreValue').textContent=score;$('timerValue').textContent=`${left}s`;$('timerValue').style.color=left<=5?'#c96f55':'';}
+  function finish(won,timeout=false){if(!game||finished)return;finished=true;clearInterval(timer);const target=game.target;if(won)score+=Math.max(10,left*5);stats();$('verdict').textContent=won?'A perfect match.':'Round complete.';$('subVerdict').textContent=won?'You got it — nicely drawn.':'No worries. There is always another round.';$('resultEmoji').textContent=won?'✦':timeout?'◷':'○';$('resultTitle').textContent=won?'You got it!':'Good try';$('resultText').textContent=won?`The word was “${target}”. You earned points for the time left.`:`The word was “${target}”. Ready to try another?`;$('nextBtn').textContent=round>=TOTAL?'Play again':'Next round →';$('resultModal').classList.add('show');game=null;}
+  function start(){if(round>=TOTAL){round=0;score=0;}round++;left=SECONDS;finished=false;last=null;game={target:window.MODEL.labels[Math.floor(Math.random()*window.MODEL.labels.length)]};blank();undo=[];redo=[];$('promptWord').textContent=game.target;$('roundPill').textContent=`Round ${round} of ${TOTAL}`;$('verdict').textContent='Your turn.';$('subVerdict').textContent='Draw the word above. I am watching!';$('guessList').innerHTML='<div class="empty">Waiting for your first strokes.</div>';$('submitBtn').disabled=true;$('resultModal').classList.remove('show');stats();clearInterval(timer);timer=setInterval(()=>{left--;stats();if(left<=0){clearInterval(timer);finish(false,true);}},1000);}
+  $('startBtn').addEventListener('click',start);$('nextBtn').addEventListener('click',start);
+  $('submitBtn').addEventListener('click',()=>{if(game&&hasInk){guess();if(game)finish(!!last&&last.name===game.target);}});
+  $('clearBtn').addEventListener('click',()=>{if(finished)return;snap();blank();last=null;$('guessList').innerHTML='<div class="empty">Canvas cleared.</div>';});
+  $('undoBtn').addEventListener('click',()=>restore(undo,redo));$('redoBtn').addEventListener('click',()=>restore(redo,undo));
+  $('penTool').addEventListener('click',()=>{eraser=false;$('penTool').classList.add('active');$('eraserTool').classList.remove('active');});
+  $('eraserTool').addEventListener('click',()=>{eraser=true;$('eraserTool').classList.add('active');$('penTool').classList.remove('active');});
+  document.querySelectorAll('.swatch').forEach(b=>b.addEventListener('click',()=>{color=b.dataset.color;eraser=false;$('penTool').classList.add('active');$('eraserTool').classList.remove('active');document.querySelectorAll('.swatch').forEach(x=>x.classList.toggle('active',x===b));}));
+  $('brushSize').addEventListener('input',e=>brush=Number(e.target.value));
+  blank();stats();
+  if(!window.MODEL||typeof window.predict!=='function'){$('verdict').textContent='Model files needed';$('subVerdict').textContent='Keep model.js and cnn.js beside this HTML file.';$('startBtn').disabled=true;$('startBtn').textContent='Model unavailable';$('submitBtn').disabled=true;}
+})();
 </script>
+</body>
 </html>
