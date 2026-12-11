@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doodle Duel</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap");
+:root { color-scheme: light; }
+body { margin: 0; background: #FFF1A8; color: #3B2F13; font-family: Fredoka, sans-serif; text-align: center; }
+main { max-width: 430px; margin: auto; padding: 16px; }
+h1 { font-size: 2.6rem; margin: 8px 0; }
+canvas { width: 100%; aspect-ratio: 1; background: #FFFDF0; border: 4px solid #3B2F13; border-radius: 28px; box-shadow: 0 8px 0 #E9B949; touch-action: none; }
+button { font: 600 1.1rem Fredoka, sans-serif; color: #3B2F13; background: #FFFDF0; border: 3px solid #3B2F13; border-radius: 99px; padding: 10px 18px; margin: 12px 4px 4px; cursor: pointer; box-shadow: 0 4px 0 #3B2F13; }
+button:active { transform: translateY(4px); box-shadow: none; }
+#verdict { font-size: 1.4rem; min-height: 2em; }
+.bar { background: #FFFDF0; border-radius: 99px; margin: 6px 0; overflow: hidden; position: relative; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: #F2C94C; }
+.bar span { position: relative; line-height: 2; }
+small { display: block; margin-top: 12px; }
+</style>
+<main>
+  <h1>🧈 Doodle Duel</h1>
+  <h2 id="task">Press New round to play</h2>
+  <canvas id="pad" width="400" height="400"></canvas>
+  <div>
+    <button id="new">🎲 New round</button><button id="clear">🧽 Clear</button><button id="done">✅ Done</button>
+  </div>
+  <p id="verdict">Draw something!</p>
+  <div id="bars"></div>
+  <small>We save anonymous guesses and results, not your drawings.</small>
+</main>
+<script src="model.js"></script>
+<script src="cnn.js"></script>
+<script>
+const SHEET_URL = "https://script.google.com/macros/s/AKfycbyNCJgvNasY08lgiiNUsA-LdPRXn4zqDbJsvD6VtJHJPjOFN5eWDj2UX9p6J4c972R3sw/exec";  
+const SECONDS = 20;
+const $ = id => document.getElementById(id);
+const pad = $("pad"), ctx = pad.getContext("2d", { willReadFrequently: true });
+const session = Math.random().toString(36).slice(2, 10);
+let game = null, drawing = false, last = null;
+
+function log(event, target = "", guess = "", confidence = "", correct = "") {
+  if (!SHEET_URL) return;
+  fetch(SHEET_URL, { method: "POST", mode: "no-cors", keepalive: true,
+    body: JSON.stringify({ session, event, target, guess, confidence, correct }) });
+}
+
+function clear() {
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, 400, 400);
+  $("bars").innerHTML = ""; $("verdict").textContent = "Draw something!"; last = null;
+}
+
+// crop, scale to 26 px and centre in 28x28, like the training data
+function preprocess() {
+  const d = ctx.getImageData(0, 0, 400, 400).data;
+  let x0 = 400, y0 = 400, x1 = -1, y1 = -1;
+  for (let y = 0; y < 400; y++) for (let x = 0; x < 400; x++)
+    if (d[(y * 400 + x) * 4] < 225) {
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, s = 26 / Math.max(w, h);
+  const small = document.createElement("canvas");
+  small.width = small.height = 28;
+  const c = small.getContext("2d");
+  c.fillStyle = "#fff"; c.fillRect(0, 0, 28, 28);
+  c.imageSmoothingQuality = "high";
+  c.drawImage(pad, x0, y0, w, h, (28 - w * s) / 2, (28 - h * s) / 2, w * s, h * s);
+  const p = c.getImageData(0, 0, 28, 28).data;
+  const out = Float32Array.from({ length: 784 }, (_, i) => 255 - p[i * 4]);
+  const max = Math.max(...out, 1);
+  return out.map(v => v / max);
+}
+
+function guess() {
+  const x = preprocess();
+  if (!x) return;
+  const probs = predict(x);
+  const ranked = MODEL.labels.map((n, i) => [n, probs[i]]).sort((a, b) => b[1] - a[1]);
+  const [name, conf] = ranked[0], sure = conf >= MODEL.threshold;
+  last = { name: sure ? name : "idk", conf: conf.toFixed(3) };
+  $("verdict").textContent = sure ? `I think it's a ${name}!` : "🤷 I don't know what that is...";
+  $("bars").innerHTML = sure ? ranked.slice(0, 3).map(([n, p]) =>
+    `<div class="bar"><i style="width:${p * 100}%"></i><span>${n} ${Math.round(p * 100)}%</span></div>`).join("") : "";
+  if (game && sure && name === game.target) finish(true);
+}
+
+function finish(won) {
+  log("round", game.target, last.name, last.conf, won ? 1 : 0);
+  $("task").textContent = won ? `🎉 You win! It's a ${game.target}` : `It was a ${game.target}. Try again!`;
+  game = null;
+}
+
+function point(e) {
+  const r = pad.getBoundingClientRect();
+  return [(e.clientX - r.left) * 400 / r.width, (e.clientY - r.top) * 400 / r.height];
+}
+pad.onpointerdown = e => {
+  drawing = true; pad.setPointerCapture(e.pointerId);
+  ctx.lineWidth = 12; ctx.lineCap = ctx.lineJoin = "round"; ctx.strokeStyle = "#000";
+  ctx.beginPath(); ctx.moveTo(...point(e)); ctx.lineTo(...point(e)); ctx.stroke();
+};
+pad.onpointermove = e => { if (drawing) { ctx.lineTo(...point(e)); ctx.stroke(); } };
+pad.onpointerup = pad.onpointercancel = () => { drawing = false; guess(); };
+
+$("new").onclick = () => {
+  clear();
+  const target = MODEL.labels[Math.floor(Math.random() * MODEL.labels.length)];
+  game = { target, end: Date.now() + SECONDS * 1000 };
+};
+$("clear").onclick = clear;
+$("done").onclick = () => { if (game && last) finish(last.name === game.target); };
+setInterval(() => {
+  if (!game) return;
+  const left = Math.ceil((game.end - Date.now()) / 1000);
+  if (left > 0) $("task").textContent = `✏️ Draw a ${game.target} · ${left}s`;
+  else if (last) finish(last.name === game.target);
+  else { $("task").textContent = "⏰ Time's up!"; game = null; }
+}, 250);
+clear();
+log("visit");
+</script>
+</html>
