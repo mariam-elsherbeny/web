@@ -3,11 +3,6 @@ name: Deploy Doodle Duel to GitHub Pages
 on:
   push:
     branches: [master]
-    paths:
-      - "index.html"
-      - "model.js"
-      - "cnn.js"
-      - ".github/workflows/deploy-portfolio.yml"
   workflow_dispatch:
 
 permissions:
