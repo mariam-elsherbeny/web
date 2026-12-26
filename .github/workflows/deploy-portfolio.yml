@@ -1,10 +1,9 @@
-name: Deploy portfolio and Doodle Duel to GitHub Pages
+name: Deploy Doodle Duel to GitHub Pages
 
 on:
   push:
     branches: [master]
     paths:
-      - "portfolio/**"
       - "index.html"
       - "model.js"
       - "cnn.js"
@@ -17,7 +16,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: true
 
 jobs:
@@ -31,15 +30,10 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Assemble both sites
-        run: |
-          mkdir -p site/doodle-duel
-          cp -R portfolio/. site/
-          cp index.html model.js cnn.js site/doodle-duel/
-      - name: Upload combined site
+      - name: Upload Doodle Duel
         uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: .
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
